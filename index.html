@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بيتزا هوت</title>
+<style>
+*{box-sizing:border-box;font-family:Tahoma}
+body{margin:0;background:#111;color:#fff;padding-bottom:110px}
+header{padding:22px 16px 8px;text-align:center}
+h1{margin:0}
+.sub{color:#bbb;margin-top:6px}
+#closed{display:none;background:#7a1f1f;margin:12px;padding:14px;border-radius:14px;text-align:center;font-weight:bold}
+.tabs{display:flex;gap:8px;overflow:auto;padding:12px}
+.tab{border:0;padding:10px 16px;border-radius:999px;background:#2a2a2a;color:#fff;white-space:nowrap}
+.tab.on{background:#e10600;font-weight:bold}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 12px}
+.card{background:#1e1e1e;border:1px solid #333;border-radius:16px;padding:14px}
+.card h3{margin:0 0 10px;font-size:16px}
+.opt{display:flex;justify-content:space-between;align-items:center;margin:8px 0}
+.price{color:#f5b301;font-weight:bold}
+.qty{display:flex;align-items:center;gap:8px}
+.qty button{width:30px;height:30px;border-radius:50%;border:0;background:#e10600;color:#fff;font-size:18px;font-weight:bold}
+.bar{position:fixed;bottom:0;left:0;right:0;background:#000;padding:14px;display:flex;gap:12px;align-items:center;border-top:1px solid #333}
+.bar button{flex:1;padding:16px;border:0;border-radius:14px;background:#25d366;font-weight:bold;font-size:18px}
+</style>
+</head>
+<body>
+<header><h1>🍕 بيتزا هوت</h1><div class="sub">اختار طلبك وابعه واتساب</div></header>
+<div id="closed">المحل مقفول دلوقتي 🙏</div>
+<div class="tabs" id="tabs"></div>
+<div class="grid" id="list">جاري تحميل المنيو...</div>
+<div class="bar">
+  <div>السلة: <b id="count">0</b><br>الإجمالي: <b id="total">0</b> ج</div>
+  <button onclick="order()">اطلب واتساب</button>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const PHONE="201036951900";
+firebase.initializeApp({apiKey:"AIzaSyD5514vaW17lauNOIwExQPl-S0rHTytGWg",authDomain:"pizza-hot-ae806.firebaseapp.com",projectId:"pizza-hot-ae806",storageBucket:"pizza-hot-ae806.firebasestorage.app",messagingSenderId:"326682357603",appId:"1:326682357603:web:26294aef91010a82d8ed56"});
+const db=firebase.firestore();
+let ITEMS=[],cat="",cart={},isOpen=true;
+
+async function load(){
+  try{
+    let d=await db.collection("store").doc("menu").get();
+    let data=d.data()||{};
+    ITEMS=(data.items||[]).filter(x=>!x.hidden)
+      .map(x=>({...x,cat:x.cat=="فطيرة حلو"?"فطير حلو":x.cat}));
+    isOpen=data.open!==false;
+    if(!isOpen)document.getElementById("closed").style.display="block";
+    drawTabs();render();
+  }catch(e){
+    list.innerHTML="حصلت مشكلة في التحميل: "+e.message;
+  }
+}
+function drawTabs(){
+  let cats=[...new Set(ITEMS.map(x=>x.cat))];
+  if(!cat)cat=cats[0];
+  tabs.innerHTML=cats.map(c=>`<button class="tab ${c==cat?'on':''}" onclick="setCat('${c}')">${c}</button>`).join("");
+}
+function setCat(c){cat=c;drawTabs();render()}
+function render(){
+  let items=ITEMS.map((x,i)=>({x,i})).filter(o=>o.x.cat==cat);
+  list.innerHTML=items.length?items.map(({x,i})=>`
+  <div class="card">
+    <h3>${x.emoji||"🍕"} ${x.name}</h3>
+    ${x.prices.map((p,j)=>`
+    <div class="opt">
+      <span>${x.labels&&x.labels[j]?x.labels[j]:""} <span class="price">${p} ج</span></span>
+      <span class="qty">
+        <button onclick="chg('${i}_${j}',1)">+</button>
+        <b>${cart[i+"_"+j]||0}</b>
+        <button onclick="chg('${i}_${j}',-1)">−</button>
+      </span>
+    </div>`).join("")}
+  </div>`).join(""):"مفيش أصناف هنا دلوقتي";
+  total();
+}
+function chg(k,d){
+  cart[k]=Math.max(0,(cart[k]||0)+d);
+  if(!cart[k])delete cart[k];
+  render();
+}
+function total(){
+  let t=0,c=0;
+  for(let k in cart){let [i,j]=k.split("_");t+=ITEMS[i].prices[j]*cart[k];c+=cart[k];}
+  document.getElementById("total").textContent=t;
+  document.getElementById("count").textContent=c;
+  return t;
+}
+function order(){
+  if(!isOpen){alert("المحل مقفول دلوقتي");return;}
+  let lines=Object.keys(cart).map(k=>{
+    let [i,j]=k.split("_"),x=ITEMS[i];
+    let label=x.labels&&x.labels[j]?" "+x.labels[j]:"";
+    return `${x.name}${label} × ${cart[k]} = ${x.prices[j]*cart[k]} ج`;
+  });
+  if(!lines.length){alert("اختار حاجة الأول");return;}
+  let msg="طلب جديد من بيتزا هوت:\n"+lines.join("\n")+"\nالإجمالي: "+total()+" ج";
+  location.href="https://wa.me/"+PHONE+"?text="+encodeURIComponent(msg);
+}
+load();
+</script>
+</body>
+</html>

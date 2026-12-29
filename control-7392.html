@@ -1,0 +1,44 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>أدمن بيتزا هوت</title>
+<style>*{box-sizing:border-box;font-family:Tahoma}body{margin:0;background:#111;color:#fff;padding:16px}
+input,select{width:100%;padding:11px;margin:6px 0;border-radius:10px;border:1px solid #444;background:#1e1e1e;color:#fff}
+button{padding:13px;border:0;border-radius:12px;background:#e10600;color:#fff;font-weight:bold;width:100%;margin:6px 0}
+.green{background:#25d366}.item{background:#1e1e1e;border:1px solid #333;border-radius:14px;padding:12px;margin:10px 0}
+.row{display:flex;gap:8px}.row>*{flex:1}label{font-size:14px;color:#ccc}</style></head><body>
+<h2>🍕 أدمن بيتزا هوت</h2>
+<div id="login"><input id="email" placeholder="الإيميل"><input id="pass" type="password" placeholder="الباسورد">
+<button onclick="login()">دخول</button></div>
+<div id="panel" style="display:none">
+<button id="openBtn" class="green" onclick="toggleOpen()"></button>
+<button onclick="seed()">تحميل المنيو الأصلي أول مرة</button>
+<h3>زود صنف جديد</h3>
+<input id="nCat" placeholder="القسم، مثال: كريب"><input id="nName" placeholder="اسم الصنف">
+<input id="nEmoji" placeholder="إيموجي 🍕"><input id="nPrices" placeholder="السعر، أو أسعار بفاصلة 130,150,180">
+<input id="nLabels" placeholder="الأحجام بفاصلة S,M,L أو سيبها فاضية">
+<button class="green" onclick="addItem()">زود الصنف</button>
+<h3>الأصناف الحالية</h3><div id="list"></div>
+<button class="green" onclick="save()">💾 حفظ كل التعديلات</button>
+<button onclick="firebase.auth().signOut()">خروج</button></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+firebase.initializeApp({apiKey:"AIzaSyD5514vaW17lauNOIwExQPl-S0rHTytGWg",authDomain:"pizza-hot-ae806.firebaseapp.com",projectId:"pizza-hot-ae806",storageBucket:"pizza-hot-ae806.firebasestorage.app",messagingSenderId:"326682357603",appId:"1:326682357603:web:26294aef91010a82d8ed56"});
+const db=firebase.firestore();let ITEMS=[],isOpen=true;
+const DEFAULT=[["بيتزا شرقي","جبنة رومي","🧀",[130,150,180]],["بيتزا شرقي","مشكل جبن","🧀",[130,150,180]],["بيتزا شرقي","لحمة","🍕",[140,160,190]],["بيتزا شرقي","سجق","🍕",[140,160,190]],["بيتزا شرقي","بسطرمة","🍕",[150,180,220]],["بيتزا شرقي","سوسيس","🌭",[130,160,190]],["بيتزا شرقي","فراخ","🍗",[140,160,190]],["بيتزا شرقي","استربس","🍗",[140,160,190]],["بيتزا شرقي","بانية","🍗",[130,150,180]],["بيتزا شرقي","تونة","🐟",[140,180,200]],["بيتزا شرقي","جمبري","🍤",[220,270,320]],["بيتزا شرقي","مشكل لحوم","🍕",[140,170,190]],["بيتزا شرقي","مشكل فراخ","🍕",[140,170,190]],["كريب","بطاطس","🍟",[60]],["كريب","بانية","🌯",[70]],["كريب","استربس","🌯",[90]],["كريب","مشكل فراخ","🌯",[120]],["كريب","شاورما","🌯",[100]],["كريب","برجر","🍔",[90]],["كريب","كفتة فحم","🌯",[95]],["كريب","سوسيس","🌭",[90]],["كريب","سجق","🌯",[90]],["كريب","مشكل لحوم","🌯",[120]],["كريب","مشكل جبن","🧀",[70]],["كريب","جمبري","🍤",[160]],["كريب","سوبر كرانشي","🌯",[120]],["كريب","كومبو","🌯",[70]],["وجبات","وجبة كفتة فحم","🍱",[170]],["وجبات","وجبة استربس","🍗",[170]],["وجبات","فتة شاورما","🍱",[170]],["وجبات","نجرسكو","🍝",[100]],["وجبات","بشاميل","🍝",[100]],["وجبات","بوكس برجر كايزر","🍔",[100,120],["سنجل","دبل"]],["فطير حلو","فطيرة بسبوسة","🥞",[100]],["فطيرة حلو","فطيرة قشطة وعسل","🍯",[100]],["فطيرة حلو","فطيرة شيكولاتة","🍫",[100]]]
+.map(x=>({cat:x[0],name:x[1],emoji:x[2],prices:x[3],labels:x[4]||(x[3].length==3?["S صغير","M وسط","L كبير"]:[]),hidden:false}));
+function login(){firebase.auth().signInWithEmailAndPassword(email.value,pass.value).catch(e=>alert("الإيميل أو الباسورد غلط"))}
+firebase.auth().onAuthStateChanged(u=>{loginDiv(u);if(u)load()});
+function loginDiv(u){document.getElementById("login").style.display=u?"none":"block";panel.style.display=u?"block":"none"}
+async function load(){let d=await db.collection("store").doc("menu").get();let data=d.data()||{};ITEMS=data.items||[];isOpen=data.open!==false;draw()}
+function draw(){openBtn.textContent=isOpen?"المحل مفتوح ✅ دوس عشان تقفل":"المحل مقفول ❌ دوس عشان تفتح";
+ list.innerHTML=ITEMS.map((x,i)=>`<div class="item"><b>${x.cat}</b>
+ <input value="${x.name}" onchange="ITEMS[${i}].name=this.value">
+ <label>الأسعار بفاصلة</label><input value="${x.prices.join(',')}" onchange="ITEMS[${i}].prices=this.value.split(',').map(Number)">
+ <label><input type="checkbox" style="width:auto" ${x.hidden?'checked':''} onchange="ITEMS[${i}].hidden=this.checked"> إخفاء الصنف</label>
+ <button onclick="ITEMS.splice(${i},1);draw()">حذف</button></div>`).join("")}
+function toggleOpen(){isOpen=!isOpen;draw();save()}
+function seed(){if(confirm("هيحمل المنيو الأصلي، متأكد؟")){ITEMS=JSON.parse(JSON.stringify(DEFAULT));draw();save()}}
+function addItem(){ITEMS.push({cat:nCat.value,name:nName.value,emoji:nEmoji.value||"🍕",prices:nPrices.value.split(",").map(Number),labels:nLabels.value?nLabels.value.split(","):[],hidden:false});draw();save()}
+async function save(){await db.collection("store").doc("menu").set({items:ITEMS,open:isOpen});alert("اتحفظ ✅")}
+</script></body></html>
