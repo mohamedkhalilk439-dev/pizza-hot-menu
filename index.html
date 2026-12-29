@@ -21,6 +21,9 @@ h1{margin:0}
 .price{color:#f5b301;font-weight:bold}
 .qty{display:flex;align-items:center;gap:8px}
 .qty button{width:30px;height:30px;border-radius:50%;border:0;background:#e10600;color:#fff;font-size:18px;font-weight:bold}
+.form{margin:16px 12px 0;background:#1e1e1e;border:1px solid #333;border-radius:16px;padding:14px}
+.form h3{margin:0 0 12px}
+.form input{width:100%;padding:14px;margin:6px 0;border:1px solid #444;border-radius:12px;background:#111;color:#fff;font-size:16px}
 .bar{position:fixed;bottom:0;left:0;right:0;background:#000;padding:14px;display:flex;gap:12px;align-items:center;border-top:1px solid #333}
 .bar button{flex:1;padding:16px;border:0;border-radius:14px;background:#25d366;font-weight:bold;font-size:18px}
 </style>
@@ -30,6 +33,14 @@ h1{margin:0}
 <div id="closed">المحل مقفول دلوقتي 🙏</div>
 <div class="tabs" id="tabs"></div>
 <div class="grid" id="list">جاري تحميل المنيو...</div>
+
+<div class="form">
+  <h3>بياناتك للتوصيل</h3>
+  <input id="custName" placeholder="الاسم">
+  <input id="custPhone" type="tel" inputmode="tel" placeholder="رقم التليفون">
+  <input id="custAddress" placeholder="العنوان بالتفصيل">
+</div>
+
 <div class="bar">
   <div>السلة: <b id="count">0</b><br>الإجمالي: <b id="total">0</b> ج</div>
   <button onclick="order()">اطلب واتساب</button>
@@ -99,7 +110,19 @@ function order(){
     return `${x.name}${label} × ${cart[k]} = ${x.prices[j]*cart[k]} ج`;
   });
   if(!lines.length){alert("اختار حاجة الأول");return;}
-  let msg="طلب جديد من بيتزا هوت:\n"+lines.join("\n")+"\nالإجمالي: "+total()+" ج";
+
+  let name=document.getElementById("custName").value.trim();
+  let phone=document.getElementById("custPhone").value.trim();
+  let address=document.getElementById("custAddress").value.trim();
+
+  if(!name){alert("اكتب اسمك الأول");document.getElementById("custName").focus();return;}
+  if(phone.replace(/\D/g,"").length<11){alert("اكتب رقم تليفون صح");document.getElementById("custPhone").focus();return;}
+  if(!address){alert("اكتب العنوان الأول");document.getElementById("custAddress").focus();return;}
+
+  let msg="طلب جديد من بيتزا هوت:\n"+lines.join("\n")+"\nالإجمالي: "+total()+" ج"
+    +"\n\nالاسم: "+name
+    +"\nرقم التليفون: "+phone
+    +"\nالعنوان: "+address;
   location.href="https://wa.me/"+PHONE+"?text="+encodeURIComponent(msg);
 }
 load();
