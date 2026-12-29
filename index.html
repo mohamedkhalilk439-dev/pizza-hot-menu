@@ -115,9 +115,9 @@ function order(){
   let phone=document.getElementById("custPhone").value.trim();
   let address=document.getElementById("custAddress").value.trim();
 
-  if(!name){alert("اكتب اسمك الأول");document.getElementById("custName").focus();return;}
-  if(phone.replace(/\D/g,"").length<11){alert("اكتب رقم تليفون صح");document.getElementById("custPhone").focus();return;}
-  if(!address){alert("اكتب العنوان الأول");document.getElementById("custAddress").focus();return;}
+  if(!name){alert("اكتب اسمك ");document.getElementById("custName").focus();return;}
+  if(phone.replace(/\D/g,"").length<11){alert("اخل رقم التليفون ");document.getElementById("custPhone").focus();return;}
+  if(!address){alert("اكتب العنوان بالتفاصيل");document.getElementById("custAddress").focus();return;}
 
   let msg="طلب جديد من بيتزا هوت:\n"+lines.join("\n")+"\nالإجمالي: "+total()+" ج"
     +"\n\nالاسم: "+name
